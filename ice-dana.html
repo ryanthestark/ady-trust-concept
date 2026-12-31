@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Emergency — Dana Keller</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { min-height:100%; background:#000; color:#f4f6fa;
+  font-family:-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
+body::before { content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 10%, rgba(252,110,110,0.20) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 45% at 85% 30%, rgba(96,205,250,0.20) 0%, transparent 70%),
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(88,140,255,0.20) 0%, transparent 70%);
+  filter:blur(30px); opacity:.75; }
+body::after { content:""; position:fixed; inset:0; z-index:1; pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.7) 100%); }
+.wrap { position:relative; z-index:5; max-width:430px; margin:0 auto; padding:26px 20px 60px; min-height:100vh; display:flex; flex-direction:column; }
+.brandtag { text-align:center; font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:rgba(244,246,250,0.4); margin-bottom:26px; }
+.brandtag b { color:rgba(244,246,250,0.75); }
+.card { border-radius:22px; padding:22px 19px; margin-bottom:14px;
+  background:linear-gradient(160deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03));
+  border:1px solid rgba(255,255,255,0.12);
+  backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+  box-shadow:0 14px 44px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.14); }
+h1 { font-size:23px; font-weight:750; letter-spacing:-0.4px; line-height:1.2; }
+.sub { color:rgba(244,246,250,0.6); font-size:13.5px; line-height:1.55; margin-top:8px; }
+.action { display:flex; align-items:center; justify-content:center; gap:9px; width:100%; border:none; border-radius:15px;
+  padding:16px; margin-top:10px; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; text-decoration:none; color:#fff;
+  transition:transform .15s cubic-bezier(.3,1.6,.5,1); }
+.action:active { transform:scale(.96); }
+.a-primary { background:linear-gradient(90deg, rgba(52,230,168,0.9), rgba(52,230,168,0.55)); box-shadow:0 6px 24px rgba(52,230,168,0.28); color:#04150e; }
+.a-secondary { background:rgba(255,255,255,0.09); border:1px solid rgba(255,255,255,0.16); }
+.a-urgent { background:linear-gradient(90deg, rgba(252,110,110,0.9), rgba(252,110,110,0.6)); box-shadow:0 6px 24px rgba(252,110,110,0.28); }
+.row { display:flex; align-items:center; gap:11px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.06); font-size:13.5px; }
+.row:last-child { border-bottom:none; }
+.row b { font-weight:650; }
+.row .lbl { color:rgba(244,246,250,0.45); font-size:11px; text-transform:uppercase; letter-spacing:0.8px; width:86px; flex-shrink:0; }
+.verified-pill { display:inline-flex; align-items:center; gap:6px;
+  background:rgba(52,230,168,0.1); border:1px solid rgba(52,230,168,0.35);
+  color:rgb(52,230,168); font-size:11.5px; padding:4px 11px; border-radius:20px; margin-top:12px; }
+#statusBox { display:none; text-align:center; padding:16px 4px 4px; }
+.pulse-ring { width:64px; height:64px; margin:4px auto 14px; position:relative; }
+.pulse-ring .core { position:absolute; inset:20px; border-radius:50%; background:rgb(52,230,168); box-shadow:0 0 22px rgba(52,230,168,0.8); animation:cb 1.2s ease-in-out infinite; }
+.pulse-ring .wave { position:absolute; inset:0; border-radius:50%; border:1.5px solid rgba(52,230,168,0.5); animation:wo 1.6s ease-out infinite; }
+.pulse-ring .wave:nth-child(2) { animation-delay:.55s; }
+.pulse-ring .wave:nth-child(3) { animation-delay:1.1s; }
+@keyframes wo { from{transform:scale(.4);opacity:1} to{transform:scale(1.3);opacity:0} }
+@keyframes cb { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+.foot { margin-top:auto; padding-top:26px; text-align:center; font-size:10px; color:rgba(244,246,250,0.3); line-height:1.6; }
+#distLine { font-size:13px; color:rgba(244,246,250,0.55); margin-top:8px; min-height:18px; }
+.medical-flag { background:rgba(252,110,110,0.12); border:1px solid rgba(252,110,110,0.4); border-radius:12px; padding:11px 13px; margin-top:12px; font-size:13px; line-height:1.5; color:rgba(255,200,200,0.95); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brandtag"><b>ADY</b> · verified scan · concept demo</div>
+  
+  <div class="card">
+    <h1>Emergency information — Dana Keller</h1>
+    <div class="sub">You scanned an emergency contact card. If Dana is unresponsive or needs help, the information below is shared deliberately by Dana for exactly this situation.</div>
+    <div class="verified-pill">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+      Verified identity · shared by the owner, nothing more exposed
+    </div>
+    <a class="action a-urgent" href="tel:911">Call 911 first if life-threatening</a>
+    <a class="action a-primary" href="tel:+15555550143">Call Marcus Keller — spouse</a>
+    <a class="action a-secondary" href="sms:+15555550143&body=Emergency%20contact%20scan%20for%20Dana%20Keller.">Text Marcus — emergency scan</a>
+  </div>
+  <div class="card">
+    <div class="row"><span class="lbl">Name</span><b>Dana Keller</b></div>
+    <div class="row"><span class="lbl">Blood type</span><b>O+</b></div>
+    <div class="row"><span class="lbl">Organ donor</span><b>Yes</b></div>
+    <div class="medical-flag"><b>Allergies:</b> Penicillin — severe. Carries an epinephrine auto-injector in bag.<br><b>Conditions:</b> Asthma. No cardiac history.</div>
+    <div class="row" style="margin-top:8px"><span class="lbl">Children</span><b>Emma (9) and Luke (13) — if with Dana and unattended, call Marcus immediately</b></div>
+  </div>
+  <div class="card">
+    <div class="sub" style="margin-top:0; font-size:12px">This page exposes exactly what Dana chose to share for emergencies — nothing else. No account, no tracking, no data broker. That is the point of verified selective disclosure.</div>
+  </div>
+
+  <div class="foot">Concept demonstration with illustrative data.<br>Vision and product names belong to Actions Define You.</div>
+</div>
+
+</body>
+</html>

@@ -6,6 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>ADY — Trust Layer Concept</title>
 <style>
 :root {
@@ -751,8 +753,28 @@ function burstLoop(){
 }
 requestAnimationFrame(burstLoop);
 
-/* ================= CHECK-IN ================= */
+/* ================= CHECK-IN (persistent) ================= */
 let pts = 1240, cr = 318;
+try {
+  const saved = JSON.parse(localStorage.getItem('ady_demo_state') || 'null');
+  if(saved){ pts = saved.pts; cr = saved.cr; }
+} catch(e) {}
+function persist(){
+  try { localStorage.setItem('ady_demo_state', JSON.stringify({pts, cr, checkedIn: true})); } catch(e) {}
+}
+function paintCounts(){
+  document.getElementById('ptsNum').textContent = pts.toLocaleString();
+  document.getElementById('crNum').textContent = cr;
+}
+window.addEventListener('load', ()=>{
+  paintCounts();
+  let wasChecked = false;
+  try { wasChecked = (JSON.parse(localStorage.getItem('ady_demo_state') || 'null') || {}).checkedIn; } catch(e) {}
+  if(wasChecked){
+    const b = document.getElementById('ckbtn');
+    if(b){ b.classList.add('done'); b.textContent = '✓ Checked in — presence verified'; }
+  }
+});
 function checkIn(btn){
   if(btn.classList.contains('done')) return;
   btn.textContent = 'Verifying with organizer…';
@@ -762,6 +784,7 @@ function checkIn(btn){
     btn.textContent = '✓ Checked in — presence verified';
     burstAt(btn, '52,230,168', 42);
     pts += 50; cr += 50;
+    persist();
     const pn = document.getElementById('ptsNum'), cn = document.getElementById('crNum');
     countUp(pn, pts, 900, v=>Math.round(v).toLocaleString());
     countUp(cn, cr, 900, v=>Math.round(v));
@@ -770,6 +793,20 @@ function checkIn(btn){
     document.getElementById('ptsPop').classList.add('show');
   }, 1150);
 }
+
+/* ================= REAL GEOLOCATION ================= */
+window.addEventListener('load', ()=>{
+  const el = document.querySelector('#scr-act .ckbtn');
+  const distSlot = document.querySelector('#scr-act .row-sub');
+  if(!navigator.geolocation || !distSlot) return;
+  const SITE = {lat: 33.5380, lon: -117.2700};
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const R = 3958.8, dLat = (SITE.lat-pos.coords.latitude)*Math.PI/180, dLon = (SITE.lon-pos.coords.longitude)*Math.PI/180;
+    const a = Math.sin(dLat/2)**2 + Math.cos(pos.coords.latitude*Math.PI/180)*Math.cos(SITE.lat*Math.PI/180)*Math.sin(dLon/2)**2;
+    const dmi = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    distSlot.innerHTML = `Check-in window open · 22 verified participants · <b style="color:rgb(52,230,168)">you are ${dmi.toFixed(1)} mi away (live GPS)</b>`;
+  }, ()=>{}, {timeout: 5000});
+});
 </script>
 </body>
 </html>
