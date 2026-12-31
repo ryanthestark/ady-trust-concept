@@ -264,8 +264,9 @@ for (label, url, kind), (x, y) in zip(tags, positions):
     d.text((x + 360 - (bb[2] - bb[0]) / 2, y + 610), label, font=font_mid, fill=(0, 0, 0))
     bb = d.textbbox((0, 0), kind, font=font_sm)
     d.text((x + 360 - (bb[2] - bb[0]) / 2, y + 670), kind, font=font_sm, fill=(110, 110, 110))
-    bb = d.textbbox((0, 0), url.replace("https://", ""), font=font_sm)
-    d.text((x + 360 - (bb[2] - bb[0]) / 2, y + 740), url.replace("https://", ""), font=font_sm, fill=(150, 150, 150))
+    short = "ryanthestark.github.io/ady-trust-concept"
+    bb = d.textbbox((0, 0), short, font=font_sm)
+    d.text((x + 360 - (bb[2] - bb[0]) / 2, y + 740), short, font=font_sm, fill=(150, 150, 150))
     bb = d.textbbox((0, 0), "concept demo — illustrative data", font=font_sm)
     d.text((x + 360 - (bb[2] - bb[0]) / 2, y + 830), "concept demo — illustrative data", font=font_sm, fill=(190, 190, 190))
 
