@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ADY — Trust Layer Concept Demo</title>
+<style>
+  :root {
+    --bg: #000;
+    --glass: rgba(255,255,255,0.055);
+    --glass-border: rgba(255,255,255,0.10);
+    --text: #f2f2f7;
+    --dim: rgba(242,242,247,0.55);
+    --faint: rgba(242,242,247,0.34);
+    --green: #34d399;
+    --blue: #60a5fa;
+    --red: #f87171;
+    --amber: #fbbf24;
+    --violet: #a78bfa;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; background:var(--bg); color:var(--text);
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    overflow:hidden; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:50;
+    background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%); }
+  #app { height:100%; display:flex; flex-direction:column; max-width:430px; margin:0 auto; position:relative; }
+
+  /* status bar */
+  #statusbar { padding:14px 22px 6px; display:flex; justify-content:space-between; align-items:center;
+    font-size:13px; color:var(--dim); flex-shrink:0; }
+  #statusbar .demo-tag { font-size:10px; letter-spacing:1.5px; text-transform:uppercase;
+    border:1px solid var(--glass-border); border-radius:20px; padding:3px 9px; color:var(--amber); }
+
+  /* screens */
+  #screens { flex:1; overflow-y:auto; overflow-x:hidden; padding:6px 16px 100px; scroll-behavior:smooth; }
+  .screen { display:none; animation:fadein .28s ease; }
+  .screen.active { display:block; }
+  @keyframes fadein { from { opacity:0; transform:translateY(8px);} to { opacity:1; transform:none;} }
+
+  .card { background:var(--glass); border:1px solid var(--glass-border); border-radius:20px;
+    padding:16px; margin-bottom:12px; backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
+  .card-title { font-size:11px; letter-spacing:1.6px; text-transform:uppercase; color:var(--faint); margin-bottom:10px; }
+  h1 { font-size:24px; font-weight:700; letter-spacing:-0.4px; }
+  h2 { font-size:17px; font-weight:650; }
+  .sub { color:var(--dim); font-size:13px; line-height:1.5; }
+
+  /* identity header */
+  #id-hero { text-align:center; padding:26px 16px 20px; }
+  .avatar-ring { width:118px; height:118px; margin:0 auto 14px; position:relative; }
+  .avatar-ring svg { transform:rotate(-90deg); }
+  .avatar-core { position:absolute; inset:10px; border-radius:50%;
+    background:linear-gradient(145deg, #1e293b, #0f172a); border:1px solid var(--glass-border);
+    display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:700; color:#e2e8f0; }
+  .trust-num { position:absolute; bottom:-6px; left:50%; transform:translateX(-50%);
+    background:#052e1b; border:1px solid rgba(52,211,153,0.45); color:var(--green);
+    font-size:12px; font-weight:700; padding:3px 10px; border-radius:20px; white-space:nowrap; }
+  .verified-pill { display:inline-flex; align-items:center; gap:6px; margin-top:10px;
+    background:rgba(52,211,153,0.10); border:1px solid rgba(52,211,153,0.3);
+    color:var(--green); font-size:12px; padding:5px 12px; border-radius:20px; }
+
+  .row { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+  .row:last-child { border-bottom:none; }
+  .glyph { width:34px; height:34px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,0.06); border:1px solid var(--glass-border); }
+  .glyph svg { width:18px; height:18px; }
+  .row-main { flex:1; min-width:0; }
+  .row-title { font-size:14px; font-weight:600; }
+  .row-sub { font-size:12px; color:var(--dim); margin-top:1px; }
+  .row-end { font-size:12px; color:var(--faint); text-align:right; flex-shrink:0; }
+  .badge { font-size:10px; font-weight:700; padding:2.5px 8px; border-radius:12px; letter-spacing:0.4px; }
+  .badge.ok { background:rgba(52,211,153,0.14); color:var(--green); }
+  .badge.info { background:rgba(96,165,250,0.14); color:var(--blue); }
+  .badge.warn { background:rgba(251,191,36,0.14); color:var(--amber); }
+  .badge.vio { background:rgba(167,139,250,0.16); color:var(--violet); }
+
+  /* trust breakdown bars */
+  .tbar { margin:9px 0; }
+  .tbar .lbl { display:flex; justify-content:space-between; font-size:12px; color:var(--dim); margin-bottom:4px; }
+  .tbar .track { height:5px; border-radius:3px; background:rgba(255,255,255,0.07); overflow:hidden; }
+  .tbar .fill { height:100%; border-radius:3px; background:linear-gradient(90deg,#059669,#34d399); width:0; transition:width 1.2s cubic-bezier(.2,.8,.2,1); }
+
+  /* alert flow */
+  .panic-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .panic-btn { border:none; border-radius:18px; padding:18px 12px; text-align:center; cursor:pointer;
+    color:#fff; font-family:inherit; transition:transform .12s ease, opacity .2s; }
+  .panic-btn:active { transform:scale(0.96); }
+  .panic-btn .big { font-size:15px; font-weight:750; margin-top:8px; }
+  .panic-btn .small { font-size:11px; opacity:0.75; margin-top:3px; }
+  .pb-alert { background:linear-gradient(150deg, rgba(248,113,113,0.28), rgba(248,113,113,0.10)); border:1px solid rgba(248,113,113,0.45); }
+  .pb-assist { background:linear-gradient(150deg, rgba(251,191,36,0.24), rgba(251,191,36,0.08)); border:1px solid rgba(251,191,36,0.4); }
+  .pb-concern { background:linear-gradient(150deg, rgba(96,165,250,0.24), rgba(96,165,250,0.08)); border:1px solid rgba(96,165,250,0.4); }
+  .pb-lost { background:linear-gradient(150deg, rgba(167,139,250,0.24), rgba(167,139,250,0.08)); border:1px solid rgba(167,139,250,0.4); }
+
+  #alert-sim { display:none; }
+  .sim-step { display:flex; gap:11px; padding:10px 0; opacity:0; transform:translateX(-8px); transition:all .45s ease; border-bottom:1px solid rgba(255,255,255,0.05); }
+  .sim-step.on { opacity:1; transform:none; }
+  .sim-dot { width:9px; height:9px; border-radius:50%; margin-top:5px; flex-shrink:0; }
+  .sim-time { font-size:10.5px; color:var(--faint); margin-top:3px; }
+
+  /* activities */
+  .act-card { position:relative; overflow:hidden; }
+  .checkin-btn { width:100%; border:none; border-radius:14px; padding:13px; margin-top:10px;
+    background:linear-gradient(90deg,#059669,#10b981); color:#fff; font-weight:700; font-size:14px;
+    font-family:inherit; cursor:pointer; transition:all .2s; }
+  .checkin-btn.done { background:rgba(52,211,153,0.14); color:var(--green); border:1px solid rgba(52,211,153,0.4); }
+  .pts-pop { position:absolute; right:16px; top:14px; color:var(--green); font-weight:800; font-size:16px; opacity:0; }
+  .pts-pop.show { animation:popfloat 1.6s ease forwards; }
+  @keyframes popfloat { 0% {opacity:0; transform:translateY(6px);} 20% {opacity:1;} 100% {opacity:0; transform:translateY(-22px);} }
+
+  /* ecosystem */
+  .eco-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .eco-cell { background:var(--glass); border:1px solid var(--glass-border); border-radius:16px; padding:14px 12px; text-align:center; }
+  .eco-cell .glyph { margin:0 auto 8px; }
+  .eco-cell .nm { font-size:13px; font-weight:700; }
+  .eco-cell .st { font-size:10px; margin-top:3px; letter-spacing:0.6px; text-transform:uppercase; }
+  .st.live { color:var(--green); } .st.dev { color:var(--amber); } .st.concept { color:var(--faint); }
+
+  /* tab bar */
+  #tabbar { position:absolute; bottom:0; left:0; right:0; display:flex; padding:8px 6px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(8,8,10,0.82); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+    border-top:1px solid rgba(255,255,255,0.08); z-index:40; }
+  .tab { flex:1; border:none; background:none; color:var(--faint); font-family:inherit; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:3px; padding:5px 0; font-size:9.5px; letter-spacing:0.4px; transition:color .2s; }
+  .tab svg { width:21px; height:21px; }
+  .tab.active { color:#fff; }
+  .tab.active svg { filter:drop-shadow(0 0 6px rgba(96,165,250,0.7)); }
+
+  .loop-strip { display:flex; gap:8px; overflow-x:auto; padding:2px 0 8px; scrollbar-width:none; }
+  .loop-strip::-webkit-scrollbar { display:none; }
+  .ctx-chip { flex-shrink:0; border:1px solid var(--glass-border); background:var(--glass); border-radius:14px; padding:9px 12px; font-size:11.5px; }
+  .ctx-chip b { display:block; font-size:12.5px; margin-bottom:2px; }
+  .ctx-chip .on { color:var(--green); } .ctx-chip .off { color:var(--faint); }
+
+  .person-switch { display:flex; gap:8px; margin-bottom:14px; }
+  .person-switch button { flex:1; padding:9px; border-radius:13px; border:1px solid var(--glass-border);
+    background:var(--glass); color:var(--dim); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; transition:all .2s; }
+  .person-switch button.active { background:rgba(96,165,250,0.14); border-color:rgba(96,165,250,0.45); color:#fff; }
+
+  .note { font-size:11px; color:var(--faint); text-align:center; padding:10px 20px 4px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="statusbar">
+    <span id="clock">9:41</span>
+    <span class="demo-tag">Concept Demo</span>
+    <span>ADY</span>
+  </div>
+
+  <div id="screens">
+
+    <!-- ============ HOME / IDENTITY ============ -->
+    <div class="screen active" id="scr-home">
+      <div id="id-hero">
+        <div class="avatar-ring">
+          <svg width="118" height="118" viewBox="0 0 118 118">
+            <circle cx="59" cy="59" r="54" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5"/>
+            <circle cx="59" cy="59" r="54" fill="none" stroke="url(#tg)" stroke-width="5" stroke-linecap="round"
+              stroke-dasharray="339.3" stroke-dashoffset="58" id="trust-arc"/>
+            <defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#059669"/><stop offset="100%" stop-color="#34d399"/>
+            </linearGradient></defs>
+          </svg>
+          <div class="avatar-core">DK</div>
+          <div class="trust-num">Trust 847</div>
+        </div>
+        <h1>Dana Keller</h1>
+        <div class="sub" style="margin-top:4px">ADY-UID ········4471 · member since 2026</div>
+        <div class="verified-pill">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+          Verified human · one identity, for life
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Trust built over time — not a moment</div>
+        <div class="tbar"><div class="lbl"><span>Identity verification</span><span>100</span></div><div class="track"><div class="fill" data-w="100"></div></div></div>
+        <div class="tbar"><div class="lbl"><span>Verified relationships</span><span>86</span></div><div class="track"><div class="fill" data-w="86"></div></div></div>
+        <div class="tbar"><div class="lbl"><span>Real-world actions</span><span>78</span></div><div class="track"><div class="fill" data-w="78"></div></div></div>
+        <div class="tbar"><div class="lbl"><span>Community participation</span><span>64</span></div><div class="track"><div class="fill" data-w="64"></div></div></div>
+        <div class="tbar"><div class="lbl"><span>Institutional confirmations</span><span>52</span></div><div class="track"><div class="fill" data-w="52"></div></div></div>
+        <div class="note" style="padding:8px 0 0">Share the truth or share nothing. ADY does not verify lies.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Trusted circle</div>
+        <div class="row"><div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></div>
+          <div class="row-main"><div class="row-title">Marcus Keller</div><div class="row-sub">Spouse · emergency contact</div></div>
+          <span class="badge ok">Verified</span></div>
+        <div class="row"><div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></div>
+          <div class="row-main"><div class="row-title">Emma Keller, 9</div><div class="row-sub">Child · guardian-linked</div></div>
+          <span class="badge info">Guardian</span></div>
+        <div class="row"><div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></div>
+          <div class="row-main"><div class="row-title">Luke Keller, 13</div><div class="row-sub">Child · guardian-linked</div></div>
+          <span class="badge info">Guardian</span></div>
+        <div class="row"><div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></div>
+          <div class="row-main"><div class="row-title">Rosa Keller, 71</div><div class="row-sub">Mother · aging-parent watch</div></div>
+          <span class="badge vio">Dependent</span></div>
+      </div>
+    </div>
+
+    <!-- ============ FAMILY LOOP ============ -->
+    <div class="screen" id="scr-family">
+      <h1 style="margin:8px 0 4px">The loop, closed</h1>
+      <div class="sub" style="margin-bottom:14px">One verified child — across school, devices, and the physical world. Not four disconnected systems pointing at each other.</div>
+
+      <div class="person-switch">
+        <button class="active" onclick="switchKid(this,'emma')">Emma, 9</button>
+        <button onclick="switchKid(this,'luke')">Luke, 13</button>
+      </div>
+
+      <div class="loop-strip" id="ctx-strip"></div>
+
+      <div class="card">
+        <div class="card-title">Today — one child, one timeline</div>
+        <div id="kid-timeline"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">What the district sees vs what you see</div>
+        <div class="row"><div class="row-main"><div class="row-title">School system</div><div class="row-sub">Checked in at NVES · in class · device compliant</div></div><span class="badge ok">Synced</span></div>
+        <div class="row"><div class="row-main"><div class="row-title">You, the guardian</div><div class="row-sub">Full context: school + personal devices + physical world, in one thread</div></div><span class="badge info">Complete</span></div>
+        <div class="row"><div class="row-main"><div class="row-title">Data minimization</div><div class="row-sub">School sees school. You see your child. Nobody sees everything.</div></div><span class="badge vio">COPPA · FERPA</span></div>
+      </div>
+    </div>
+
+    <!-- ============ ALERT ============ -->
+    <div class="screen" id="scr-alert">
+      <h1 style="margin:8px 0 4px">Help, graduated</h1>
+      <div class="sub" style="margin-bottom:14px">Not every situation is an emergency. ADY scales the response to the moment — and coordinates the people who care.</div>
+
+      <div class="panic-grid" id="panic-grid">
+        <button class="panic-btn pb-alert" onclick="startSim('alert')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+          <div class="big">Alert</div><div class="small">Urgent — everyone, now</div></button>
+        <button class="panic-btn pb-assist" onclick="startSim('assist')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M12 22c5.5 0 10-4.5 10-10S17.5 2 12 2 2 6.5 2 12s4.5 10 10 10z"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3m0 4h.01"/></svg>
+          <div class="big">Assistance</div><div class="small">Need help, not 911</div></button>
+        <button class="panic-btn pb-concern" onclick="startSim('concern')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <div class="big">Concern</div><div class="small">Report something off</div></button>
+        <button class="panic-btn pb-lost" onclick="startSim('lost')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+          <div class="big">Lost &amp; Found</div><div class="small">Item, pet, or person</div></button>
+      </div>
+
+      <div class="card" id="alert-sim">
+        <div class="card-title" id="sim-title">Live coordination</div>
+        <div id="sim-steps"></div>
+        <div class="note" style="padding-bottom:6px">Demo simulation — timing compressed. Real delivery uses push, SMS fallback, and escalation logic.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Why this is different</div>
+        <div class="sub" style="line-height:1.65">
+          Your circle already knows who your kids are, because identity and relationships are verified <i>before</i> the emergency. No fumbling for context in the worst minute of your life. School, family, and community can act on the same verified picture — instead of three phone trees and a missing child falling between systems.
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ACTIVITIES ============ -->
+    <div class="screen" id="scr-act">
+      <h1 style="margin:8px 0 4px">Verified action, rewarded</h1>
+      <div class="sub" style="margin-bottom:14px">Nobody earns anything for tapping Join. You check in, you participate, a verified human confirms it — then it's real.</div>
+
+      <div class="card act-card" id="act-1">
+        <div class="card-title">Happening now · 0.4 mi</div>
+        <h2>Trailhead Cleanup — Santa Rosa Plateau</h2>
+        <div class="sub" style="margin-top:5px">City-verified community service · organized by Parks Volunteer Corps</div>
+        <div class="row" style="border:none; padding-bottom:0">
+          <div class="row-main"><div class="row-sub">Check-in window open · 22 verified participants · service hours count for school credit</div></div>
+        </div>
+        <div class="pts-pop" id="pts-pop-1">+50 pts · +50 credits</div>
+        <button class="checkin-btn" id="ckbtn-1" onclick="checkIn(1)">Check in — verified by organizer</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Your verified record</div>
+        <div class="row"><div class="row-main"><div class="row-title">Participation points</div><div class="row-sub">Permanent reputation — never expire</div></div><div class="row-end" style="color:var(--green); font-weight:800; font-size:17px" id="pts-num">1,240</div></div>
+        <div class="row"><div class="row-main"><div class="row-title">ADY credits</div><div class="row-sub">Redeemable in the ecosystem</div></div><div class="row-end" style="color:var(--blue); font-weight:800; font-size:17px" id="cr-num">318</div></div>
+        <div class="row"><div class="row-main"><div class="row-title">Verified service hours</div><div class="row-sub">Signed by authorized community leaders</div></div><div class="row-end" style="font-weight:700">26.5h</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">ADY for Government — the same rails</div>
+        <div class="sub" style="line-height:1.65">A city authorizes community leaders, who create verified service activities. Check-in/check-out proves presence. Dashboards track participation, budgets, outcomes — verified community service for under $1 per hour, because the verification is built into the platform instead of paperwork.</div>
+      </div>
+    </div>
+
+    <!-- ============ ECOSYSTEM ============ -->
+    <div class="screen" id="scr-eco">
+      <h1 style="margin:8px 0 4px">One identity. One ecosystem.</h1>
+      <div class="sub" style="margin-bottom:14px">Not separate platforms — the same verified identity, permissions, and trust infrastructure, with different workflows layered on top.</div>
+
+      <div class="eco-grid">
+        <div class="eco-cell"><div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg></div><div class="nm">ADY Alert</div><div class="st live">Live — iOS</div></div>
+        <div class="eco-cell"><div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.6c2.9.3 5.5 2 5.5 5.4"/></svg></div><div class="nm">ADY People</div><div class="st dev">In development</div></div>
+        <div class="eco-cell"><div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><path d="M12 22c5.5 0 10-4.5 10-10S17.5 2 12 2 2 6.5 2 12s4.5 10 10 10z" opacity="0"/><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg></div><div class="nm">ADY Children</div><div class="st dev">Co-developed w/ districts</div></div>
+        <div class="eco-cell"><div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M12 21s-7-5.1-7-11a7 7 0 0114 0c0 5.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div><div class="nm">ADY Places</div><div class="st concept">Concept</div></div>
+        <div class="eco-cell"><div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></div><div class="nm">ADY Work</div><div class="st concept">Concept</div></div>
+        <div class="eco-cell"><div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#f472b6" stroke-width="2"><path d="M20.6 13.4L11 3.8A2 2 0 009.6 3H4a1 1 0 00-1 1v5.6c0 .5.2 1 .6 1.4l9.6 9.6a2 2 0 002.8 0l4.6-4.6a2 2 0 000-2.8z"/><circle cx="7.5" cy="7.5" r="1"/></svg></div><div class="nm">ADY Things</div><div class="st concept">Concept</div></div>
+        <div class="eco-cell"><div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M14 3v5h5M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8l-5-5z"/></svg></div><div class="nm">ADY Services</div><div class="st concept">Concept</div></div>
+        <div class="eco-cell"><div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div><div class="nm">ADY One</div><div class="st concept">One subscription</div></div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div class="card-title">The architecture in one line</div>
+        <div class="sub" style="line-height:1.65; font-size:13.5px">
+          Consumer · Business · Government · Organizations — four customer types on one trust substrate. They solve pieces. ADY connects them: <b style="color:#fff">verified identity + relationships + real-world action</b>, with privacy controls that mean no company ever needs to hold your data to trust you.
+        </div>
+      </div>
+
+      <div class="note">Interactive concept demo built as a development-capability showcase. Illustrative data only — not affiliated with or endorsed by Actions Define You. Vision and product names belong to ADY.</div>
+    </div>
+
+  </div>
+
+  <div id="tabbar">
+    <button class="tab active" data-scr="scr-home" onclick="go(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>Identity</button>
+    <button class="tab" data-scr="scr-family" onclick="go(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5M10.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/></svg>Family</button>
+    <button class="tab" data-scr="scr-alert" onclick="go(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>Alert</button>
+    <button class="tab" data-scr="scr-act" onclick="go(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-5.1-7-11a7 7 0 0114 0c0 5.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Activities</button>
+    <button class="tab" data-scr="scr-eco" onclick="go(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Ecosystem</button>
+  </div>
+</div>
+
+<script>
+function go(btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(btn.dataset.scr).classList.add('active');
+  document.getElementById('screens').scrollTop = 0;
+  if(btn.dataset.scr==='scr-home') animateTrust();
+}
+function animateTrust(){
+  document.querySelectorAll('.tbar .fill').forEach(f=>{
+    f.style.width='0%';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ f.style.width=f.dataset.w+'%'; }));
+  });
+}
+window.addEventListener('load', animateTrust);
+
+/* ---- family loop data ---- */
+const KIDS = {
+  emma: {
+    ctx: [
+      ['School Chromebook','In class · filtered · compliant', true],
+      ['Personal iPad','Home · 22 min screen time today', true],
+      ['Physical world','Checked in at NVES 8:04am', true],
+      ['Watch / location','Sharing with guardians', true]
+    ],
+    timeline: [
+      ['7:42am','#34d399','Left home — walking group with two verified neighbor families','Geofence departure · guardians notified silently'],
+      ['8:04am','#34d399','Arrived NVES — checked in','School system + guardian view agree: same child, same fact'],
+      ['12:15pm','#60a5fa','Lunch — cafeteria purchase','Nutrition flag off · nothing needed from you'],
+      ['3:05pm','#fbbf24','Early dismissal for dentist — pickup approved for Grandma Rosa','Verified adult + pre-authorized relationship, no phone chain'],
+      ['4:20pm','#a78bfa','At dentist with Rosa','Location shared by Rosa\'s phone — she\'s in your trusted circle'],
+      ['Now','#34d399','Home — iPad in homework mode','Personal device, school rules, one policy because it\'s one child']
+    ]
+  },
+  luke: {
+    ctx: [
+      ['School Chromebook','In class · compliant', true],
+      ['Personal phone','Social window closed until 4pm', true],
+      ['Physical world','Basketball practice 4–6pm', true],
+      ['Watch / location','Sharing with guardians', true]
+    ],
+    timeline: [
+      ['7:58am','#34d399','Arrived NVMS — checked in','Verified by school, visible to you'],
+      ['10:30am','#60a5fa','Research project — district AI filter flagged nothing','He\'s a person, not a device: context follows him'],
+      ['1:15pm','#f87171','Unknown adult contacted him in a game chat','ADY: unverified identity → blocked + you were shown why, with context not surveillance'],
+      ['1:15pm','#34d399','Luke told you about it himself at dinner-level trust','The system created a conversation, not a gotcha'],
+      ['4:00pm','#a78bfa','Basketball practice — checked in with Coach Rivera','Verified adult, verified activity, hours logged'],
+      ['Now','#34d399','At practice — pickup at 6pm with the Hendersons','Carpool family is verified in your circle']
+    ]
+  }
+};
+function renderKid(k){
+  const d = KIDS[k];
+  document.getElementById('ctx-strip').innerHTML = d.ctx.map(c=>
+    `<div class="ctx-chip"><b>${c[0]}</b><span class="${c[2]?'on':'off'}">${c[1]}</span></div>`).join('');
+  document.getElementById('kid-timeline').innerHTML = d.timeline.map(t=>
+    `<div class="row" style="align-items:flex-start">
+       <div style="width:52px; flex-shrink:0; font-size:11px; color:var(--faint); padding-top:2px">${t[0]}</div>
+       <div style="width:8px; height:8px; border-radius:50%; background:${t[1]}; margin-top:5px; flex-shrink:0"></div>
+       <div class="row-main"><div class="row-title" style="font-size:13.5px">${t[2]}</div><div class="row-sub">${t[3]}</div></div>
+     </div>`).join('');
+}
+function switchKid(btn,k){
+  btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderKid(k);
+}
+renderKid('emma');
+
+/* ---- alert simulation ---- */
+const SIMS = {
+  assist: { title:'Assistance request — graduated response', steps:[
+    ['#fbbf24','0:00','You request assistance — not an emergency, but you need help','Car won\'t start, kids need pickup in 20 minutes'],
+    ['#fbbf24','0:04','Trusted circle notified — closest first','Marcus (2 mi), Rosa (6 mi), the Hendersons (1 mi)'],
+    ['#34d399','0:31','Hendersons accept — they\'re already at the school','Verified family, kids already in their carpool'],
+    ['#60a5fa','0:32','Marcus sees it\'s handled — no duplicate scramble','Everyone sees the same live picture'],
+    ['#34d399','0:40','Kids checked in with the Hendersons','You get one calm confirmation instead of six panicked texts'],
+    ['#60a5fa','1:12','Tow truck arrives — you\'re still on schedule','Assistance closed. Logged. Never an emergency.']
+  ]},
+  alert: { title:'Alert — full coordination', steps:[
+    ['#f87171','0:00','ALERT sent — urgent, all channels','Push + SMS fallback to entire trusted circle'],
+    ['#f87171','0:03','Location and context attached automatically','Your circle knows your kids, your places — no explaining'],
+    ['#34d399','0:11','4 of 5 contacts acknowledged · nearest is en route','Live status, not a group text guessing game'],
+    ['#60a5fa','0:18','School notified — same verified picture','No phone tree. No information falling between systems.'],
+    ['#f87171','0:25','Escalation ready — unacknowledged contacts re-pinged','If nobody responds, escalation path fires automatically'],
+    ['#34d399','0:47','Resolved — all-clear broadcast to everyone at once','One tap ends it for the whole circle']
+  ]},
+  concern: { title:'Concern reported — quiet and documented', steps:[
+    ['#60a5fa','0:00','You report a concern — no alarm, no panic','Something felt off at the park'],
+    ['#60a5fa','0:02','Logged with time, place, and your verified identity','Real reports from real people — not anonymous noise'],
+    ['#a78bfa','0:05','Correlated quietly','Two other verified parents reported the same vehicle this week'],
+    ['#fbbf24','0:06','Pattern threshold reached — school and community liaison informed','Verified signal, responsibly routed'],
+    ['#34d399','1 day','Follow-up: increased patrol presence at pickup time','You were right to say something. The loop closed.']
+  ]},
+  lost: { title:'Lost & Found — community that actually works', steps:[
+    ['#a78bfa','0:00','You report: small brown dog, red collar, near the park','Verified reporter — not spam, not a scam post'],
+    ['#a78bfa','0:03','Radius-based notify: verified members within 1.5 mi','Only people who can actually help'],
+    ['#34d399','0:19','Sighting reported — verified neighbor, corner of Elm','Real identity behind every report'],
+    ['#34d399','0:26','Found — safe with the Martinez family','They scanned the park activity check-in to reach you'],
+    ['#60a5fa','0:27','Resolved broadcast — community thanked','Trust score ticks up for everyone who helped']
+  ]}
+};
+let simTimer = [];
+function startSim(kind){
+  simTimer.forEach(clearTimeout); simTimer=[];
+  const sim = SIMS[kind];
+  document.getElementById('alert-sim').style.display='block';
+  document.getElementById('sim-title').textContent = sim.title;
+  const box = document.getElementById('sim-steps');
+  box.innerHTML = sim.steps.map(s=>
+    `<div class="sim-step"><div class="sim-dot" style="background:${s[0]}"></div>
+     <div><div class="row-title" style="font-size:13.5px">${s[2]}</div>
+     <div class="row-sub">${s[3]}</div>
+     <div class="sim-time">T+${s[1]}</div></div></div>`).join('');
+  document.getElementById('alert-sim').scrollIntoView({behavior:'smooth', block:'nearest'});
+  box.querySelectorAll('.sim-step').forEach((el,i)=>{
+    simTimer.push(setTimeout(()=>el.classList.add('on'), 350 + i*750));
+  });
+}
+
+/* ---- check-in ---- */
+let pts = 1240, cr = 318;
+function checkIn(n){
+  const btn = document.getElementById('ckbtn-'+n);
+  if(btn.classList.contains('done')) return;
+  btn.textContent = 'Verifying with organizer…';
+  setTimeout(()=>{
+    btn.classList.add('done');
+    btn.textContent = 'Checked in — presence verified';
+    pts += 50; cr += 50;
+    document.getElementById('pts-num').textContent = pts.toLocaleString();
+    document.getElementById('cr-num').textContent = cr;
+    document.getElementById('pts-pop-'+n).classList.add('show');
+  }, 1100);
+}
+</script>
+</body>
+</html>
